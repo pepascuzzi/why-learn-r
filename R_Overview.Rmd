@@ -1,0 +1,673 @@
+---
+title: "Why Learn R?"
+author:
+- name: Pete E. Pascuzzi
+  affiliation: Purdue University
+runtime: shiny_prerendered
+output: learnr::tutorial
+description: >
+  This tutorial provides a brief overview of some of the advantages R may have over other computer languages.   
+---
+
+```{r setup, include=FALSE}
+library(tidyverse)
+library(magrittr)
+library(vroom)
+library(learnr)
+library(RColorBrewer)
+library(ggsci)
+library(palmerpenguins)
+library(infer)
+library(pheatmap)
+
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(cache = FALSE)
+knitr::opts_chunk$set(fig.width=6)
+knitr::opts_chunk$set(fig.height=4)
+```
+
+## About the Tutorial
+
+This tutorial is written with the **learnr** **package**.  The tutorial will alternate between text chunks that you should read and code chunks that you need to run.  Code chunks will always have two buttons in the header, a `Start Over` button that will reset the code, and a `Run Code` button that will run the code in the chunk. Please note that it is nearly impossible to "break" the Tutorial. Any changes that you make in a chunk WILL NOT be carried into subsequent chunks. 
+
+You can skip from section to section using the menu in the left panel.  You can reset the entire tutorial by clicking on `Start Over` at the bottom of the left panel.  
+
+## Introduction
+
+**R** was created in 1993. It popular with statisticians and other data scientists. It has strong user communities in bioinformatics and business analytics. However, it is not broadly popular like Python or Java. A recent analysis placed R at **#6** with a market share of **4.75%**, [external link](https://www.orientsoftware.com/blog/most-popular-programming-languages/){target="_blank}
+
+![](images/lang_table.png)
+
+One advantage that R has is that it is free and open-source with a broad range of additional packages that fit many needs in data science. You can download R from The Comprehensive R Archive Network (CRAN) [external link](https://cran.r-project.org/){target="_blank"} Additionally, the company Posit [external link](https://posit.co/){target="_blank"}  provides a popular integrated development environment called RStudio that facilitates project development. Like R, RStudio is also free to individuals [external link](https://posit.co/download/rstudio-desktop/){target="_blank"}. 
+
+Disadvantages of R include the syntax and inconsistent conventions that can make R difficult to learn.
+
+## Tidyverse
+
+**Tidyverse** is an opinionated collection of R packages that share a similar design philosophy [external link](https://www.tidyverse.org/){target="_blank"}. Foremost among these packages are **ggplot2**, **dplyr** and **tidyr** for data visualization, data manipulation and data cleaning respectively. Support for these packages is integrated into RStudio. 
+
+One goal of **tidyverse** is to make R easier to learn. This is achieved in two ways. First, they provide many free learning resources such as textbooks [external link](https://www.tidyverse.org/learn/){target="_blank"}. I actually use these books in my courses. Posit has also integrated cheatsheets into RStudio, but they can also be downloaded [external link](https://posit.co/resources/cheatsheets/){target="_blank"}.
+
+Second, **tidyverse** packages provide more human-friendly function names and consistent syntax and conventions. The first chunk below uses base R to extract from the **penguins** dataset the first ten values for `sex` and `year` for `species` "Adelie" on the `island` named "Torgersen".  There is a lot going on on this single line of code.  
+
+```{r q001, exercise=TRUE, exercise.startover=TRUE}
+head(penguins[penguins$species == "Adelie" & penguins$island == "Torgersen", c("sex", "year")], n=10)
+```
+
+In contrast, with **tidyverse** functions and conventions, the code is a little easier to create and comprehend. Ignore the details for now, but function names such as **filter** and **select** should give you a better idea of what is actually happening. In addition, each data manipulation is on its own line which makes the code easier to follow.  
+
+```{r q002, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  filter(species == "Adelie", island == "Torgersen") %>%
+  select(sex, year) %>%
+  slice_head(n=10)
+```
+
+## The Data Science Process
+
+As Hadley Wickham states in his introduction to **R for Data Science**. "Data science is a vast field, and there's no way you can master it all by reading a single book." [external link](https://r4ds.hadley.nz/intro){target="_blank"}. Likewise, R and the many supporting resources are complex and varied. You can only begin to scratch the surface in a single tutorial.
+
+The remainder of this tutorial you will follow the basic data science process that includes four stages, Import, Tidy, Understand and Communicate. The Understand stage encompasses many aspects of data science that can be considered data analysis.  The process is illustrated in the figure below that I also borrowed from **R for Data Science**.  
+
+![](images/wickham01.png)
+
+## Data Import
+
+As a computer language, R was created for data analysis. Data exists in many formats including a wide range of file types such as text files, Excel files and JSON. R can also interface with databases such as SQL. In addition, you can use web scraping in R to acquire data. 
+
+This tutorial will use a fairly simple dataset from the **palmerpenguins** package [external link](https://allisonhorst.github.io/palmerpenguins/articles/intro.html){target="_blank"}. The package includes a **tidy** version of the dataset that has been converted to a **tibble**, an Excel worksheet-like data structure. The package also includes a file that has the raw data. 
+
+First, let's look at the **tibble**. It is already included in the **palmerpenguins** package, and this package was loaded when the tutorial started. You only need to enter the name of the **tibble** that contains the data. 
+
+```{r q003, exercise=TRUE, exercise.startover=TRUE}
+penguins
+```
+
+You can determine that there are 344 rows and 8 variables. The first displayed line shows the variable names. The second displayed line indicates the variable type.  There are three **factor** variables indicated with `<fct>`, two **numeric** variables indicated with `<dbl>` and three **integer** variables indicated with `<int>`. Importantly, you cannot mix variable types in the same column of a tibble. 
+
+Now, let's import the raw data as a tibble using the **function** named `vroom`. Do not worry about the details for the import. The arguments specify the location of the file, what character is used to delimit the data, whether there are column names and the data format for each column. There are 17 columns so there are 17 characters: `c` indicates **character**, `D` indicates **date** and `d` indicates **double** (numbers with a decimel point).
+
+```{r q004, exercise=TRUE, exercise.startover=TRUE}
+penguins_raw <- vroom(file="data/penguins_raw.csv", 
+                      delim=",", 
+                      col_names=TRUE, 
+                      col_types="ccccccccDddiicddc",
+                      na=c("", "-", "NA", "missing", "Inf", "-Inf"))
+```
+
+The **argument** `file="data/penguins_raw.csv"` specifies the folder (if necessay) and file name to import. 
+
+The **argument** `delim=","` indicates that the file has **comma-delimited** columns. Another common delimiter is the comma, `,`, used in files with a ".csv" extension. 
+
+The **argument** `col_names=TRUE` indicates that the first row should be used as column names. This can also be set to `FALSE` if the first row of your file contains data. Alternatively, you can provide a **character vector** of column names.
+
+The **argument** `col_types="ccccccccDddiicddc"` indicates the **data type** for each column using a simple **character string** as follows:
+
+| Data Type     | Character |
+|:--------------|:----------|
+| **character** | "c"       |
+| **double**   | "d"       |
+| **number**   | "n"       |
+| **integer**   | "i"       |
+| **factor**    | "f"       |
+| **logical**   | "l"       |
+| guess         | "?"       |
+| skip          | "-"       |
+| **date**      | "D"       |
+| **date time** | "T"       |
+| **time**      | "t"       |
+
+The **argument** `na=c("", "-", "NA", "missing", "Inf", "-Inf")` indicates which values should be converted to `NA`. This argument is very important if you read large files with numeric values where some values are missing. Several common examples have been included here, but there are many possibilities.
+
+You may need to adjust these options until the data is imported as you want. In addition, there are several other arguments that you might need. See the help page for `vroom`.
+
+Display the data.
+
+```{r q005, exercise=TRUE, exercise.startover=TRUE}
+penguins_raw
+```
+
+There are many differences between the raw data and the **tibble** that has already been "tidyed". A major difference is that there are 9 additional columns, and the column names are more complicated. Complicated column names are a source of frustration in a data science project, that is why the tidy version uses simpler names. 
+
+There are several ways that we could tackle these issues including functions like `select` to select and manipulate columns of data and `rename` to rename columns. A better approach might be to handle some of the issues at the data import step.
+
+Below is a revised chunk that skips columns that we do not want. In addition, we have supplied our own column names as a **character vector**.  Because of this, we will need to skip the first line in the file that contains the column names. 
+
+Note that we are saving the result to a new **tibble** named `penguins_tidy`.  
+
+```{r q006, exercise=TRUE, exercise.startover=TRUE}
+penguins_tidy <- vroom(file = "data/penguins_raw.csv", 
+                      delim = ",", 
+                      col_names = c("species", "island", "year", "bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g", "sex"), 
+                      col_types = "--c-c---Dddiic---",
+                      na = c("", "-", "NA", "missing", "Inf", "-Inf"), 
+                      skip = 1)
+```
+
+```{r prepare-raw, include=FALSE}
+penguins_tidy <- vroom(file = "data/penguins_raw.csv", 
+                      delim = ",", 
+                      col_names = c("species", "island", "year", "bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g", "sex"), 
+                      col_types = "--c-c---Dddiic---",
+                      na = c("", "-", "NA", "missing", "Inf", "-Inf"), 
+                      skip = 1)
+```
+
+Display the result.
+
+```{r q007, exercise=TRUE, exercise.startover=TRUE, exercise.setup="prepare-raw"}
+penguins_tidy
+```
+
+This is closer to the tidy dataset. We are done with the Import stage, so let's move on to the Tidy stage.
+
+## Tidy
+
+The Tidy stage often includes data manipulation and transformation. We handled two tidying issues with the data import. Columns that we did not want were skipped, and the column names were simplified. Both of these issues would complicate the Understand and Analysis stage.  **Tidy** is a matter of opinion. In this case, the creators of the **palmerpenguin** package made several choices about the data that need to be addressed.  
+
+1. The `year` is simplified to year-only format as an integer and placed as the last column.  
+2. The values for `species` are simplified.  
+3. The values for `sex` are all lowercase rather than all uppercase.  
+4. The **character** variables `species`, `island` and `sex` are converted to **factors**.
+
+We will handle these one by one. 
+
+### Mutating and Selecting Variables
+
+#### Changing Date to Year  
+
+The chunk below will "wrangle" the variable `year` to the desired data type and location in the tibble. The key functions are `mutate` that is used to create new variables or change existing variables in a tibble and `select` which is used to select or move columns in a tibble. Two other functions are used to change the `year` variable, a function that is also named `year` and `as.integer`. 
+
+```{r q008, exercise=TRUE, exercise.startover=TRUE, exercise.setup="prepare-raw"}
+penguings_tidy <- penguins_tidy %>%
+  mutate(year = year(year)) %>%
+  mutate(year = as.integer(year)) %>%
+  select(species, island, bill_length_mm:sex, year)
+```
+
+Display the result.
+
+```{r prepare-raw2, include=F}
+penguins_tidy <- vroom(file = "data/penguins_raw.csv", 
+                      delim = ",", 
+                      col_names = c("species", "island", "year", "bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g", "sex"), 
+                      col_types = "--c-c---Dddiic---",
+                      na = c("", "-", "NA", "missing", "Inf", "-Inf"), 
+                      skip = 1) %>%
+  mutate(year = year(year)) %>%
+  mutate(year = as.integer(year)) %>%
+  select(species, island, bill_length_mm:sex, year)
+```
+
+```{r q009, exercise=TRUE, exercise.startover=TRUE, exercise.setup="prepare-raw2"}
+penguins_tidy
+```
+
+Here is a brief explanation of the code:
+
+1. `penguins_tidy` is passed to the expression that follow with the **magrittr** pipe operator.
+2. The first `mutate` expression uses the function `year` from the **lubridate** package to extract the year from a Date variable as a **double**.
+3. The second `mutate` expression converts the variable `year` from **double** to integer. 
+4. The `select` expression changes the order of the columns using the names. You can specify several adjacent columns using the colon, `:`.
+5. Note that the assignment operator, `<-`, is used to save the result of everything to the right of the `<-` to the object on the left. 
+
+#### Simplifying Species  
+
+The next wrangling issues is that we need to simplify the values for `species`. The simplified values will make data analysis and visualization easier. There are many strategies that you could use to change the `species` for the dataset. For this small dataset, the simplest option may be to use `mutate` and `case_match`. We simply need to provide a new value for every existing value for `species`. 
+
+The chunk below will do this. The syntax is a little odd, but the key is that you pair up all existing value with new values separated by the **tilde operator**, `~`. You also need to specify the variable that has the existing values. The `.default = "missing"` argument provides the new value to use for any existing values that you have not specified a new value. 
+
+```{r q010, exercise=TRUE, exercise.startover=TRUE, exercise.setup="prepare-raw2"}
+penguins_tidy <- penguins_tidy %>%
+  mutate(species = case_match(species, "Adelie Penguin (Pygoscelis adeliae)" ~ "Adelie", 
+                              "Gentoo penguin (Pygoscelis papua)" ~ "Gentoo",
+                              "Chinstrap penguin (Pygoscelis antarctica)" ~ "Chinstrap", 
+                              .default = "missing"))
+```
+
+```{r prepare-raw3, include=F}
+penguins_tidy <- vroom(file = "data/penguins_raw.csv", 
+                      delim = ",", 
+                      col_names = c("species", "island", "year", "bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g", "sex"), 
+                      col_types = "--c-c---Dddiic---",
+                      na = c("", "-", "NA", "missing", "Inf", "-Inf"), 
+                      skip = 1) %>%
+  mutate(year = year(year)) %>%
+  mutate(year = as.integer(year)) %>%
+  select(species, island, bill_length_mm:sex, year) %>%
+  mutate(species = case_match(species, "Adelie Penguin (Pygoscelis adeliae)" ~ "Adelie", 
+                              "Gentoo penguin (Pygoscelis papua)" ~ "Gentoo",
+                              "Chinstrap penguin (Pygoscelis antarctica)" ~ "Chinstrap", 
+                              .default = "missing"))
+```
+
+Display the result. 
+
+```{r q011, exercise=TRUE, exercise.startover=TRUE, exercise.setup="prepare-raw3"}
+penguins_tidy 
+```
+
+In this case, we have accounted for all possibilities, so there are no `"missing"` values.  
+
+#### Changing Sex to All Lowercase 
+
+A final obvious difference is that the values for `sex` are all upper case in the raw data but all lower case in the tidy version. There is no difference in meaning, but it is easier to type lowercase values than all upper case values.  
+
+We can use `mutate` with `str_to_lower` to fix this issue.  
+
+```{r q012, exercise=TRUE, exercise.startover=TRUE, exercise.setup="prepare-raw3"}
+penguins_tidy <- penguins_tidy %>%
+  mutate(sex = str_to_lower(sex))
+```
+
+Display the result. 
+
+```{r prepare-raw4, include=F}
+penguins_tidy <- vroom(file = "data/penguins_raw.csv", 
+                      delim = ",", 
+                      col_names = c("species", "island", "year", "bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g", "sex"), 
+                      col_types = "--c-c---Dddiic---",
+                      na = c("", "-", "NA", "missing", "Inf", "-Inf"), 
+                      skip = 1) %>%
+  mutate(year = year(year)) %>%
+  mutate(year = as.integer(year)) %>%
+  select(species, island, bill_length_mm:sex, year) %>%
+  mutate(species = case_match(species, "Adelie Penguin (Pygoscelis adeliae)" ~ "Adelie", 
+                              "Gentoo penguin (Pygoscelis papua)" ~ "Gentoo",
+                              "Chinstrap penguin (Pygoscelis antarctica)" ~ "Chinstrap", 
+                              .default = "missing")) %>%
+  mutate(sex = str_to_lower(sex))
+```
+
+```{r q013, exercise=TRUE, exercise.startover=TRUE, exercise.setup="prepare-raw4"}
+penguins_tidy
+```
+
+#### Creating Factors from Character Variables 
+
+The final difference between the raw and tidy data is that the variables `species`, `island` and `sex` are **character** in the raw data and **factor** in the tidy data.  **Factors** are an important data type in R. **Factors** are **categorical variables** that allow you to group similar observations together. In this dataset, we have the `species`, `island` and `sex` which may all affect the values of the other variables, especially bill length and depth, flipper length and body mass. **Factors** are commonly used in statistics to build statistical models. 
+
+We can quickly convert these variables from **character** to **factor** with `mutate` and `as.factor`. Note, there are alternatives to `as.factor` that allow more control, but this is not needed here.  
+
+```{r q014, exercise=TRUE, exercise.startover=TRUE, exercise.setup="prepare-raw4"}
+penguins_tidy <- penguins_tidy %>%
+  mutate(species = as.factor(species)) %>%
+  mutate(island = as.factor(island)) %>%
+  mutate(sex = as.factor(sex))
+```
+
+```{r prepare-raw5, include=F}
+penguins_tidy <- vroom(file = "data/penguins_raw.csv", 
+                      delim = ",", 
+                      col_names = c("species", "island", "year", "bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g", "sex"), 
+                      col_types = "--c-c---Dddiic---",
+                      na = c("", "-", "NA", "missing", "Inf", "-Inf"), 
+                      skip = 1) %>%
+  mutate(year = year(year)) %>%
+  mutate(year = as.integer(year)) %>%
+  select(species, island, bill_length_mm:sex, year) %>%
+  mutate(species = case_match(species, "Adelie Penguin (Pygoscelis adeliae)" ~ "Adelie", 
+                              "Gentoo penguin (Pygoscelis papua)" ~ "Gentoo",
+                              "Chinstrap penguin (Pygoscelis antarctica)" ~ "Chinstrap", 
+                              .default = "missing")) %>%
+  mutate(sex = str_to_lower(sex)) %>%
+  mutate(species = as.factor(species)) %>%
+  mutate(island = as.factor(island)) %>%
+  mutate(sex = as.factor(sex))
+```
+
+Display the result. You should see that just below the column names that the three variables now have `<fct>` rather than `<chr>`.
+
+```{r q015, exercise=TRUE, exercise.startover=TRUE, exercise.setup="prepare-raw5"}
+penguins_tidy
+```
+
+#### Finishing the Tidy Stage 
+
+If the steps above are correct and complete, the **tibble** named `penguins_tidy` should be identical to the **tibble** named `penguins` that is provided with **palmerpenguins**.  We can test this with a function named `identical`.  
+
+```{r q016, exercise=TRUE, exercise.startover=TRUE, exercise.setup="prepare-raw5"}
+identical(penguins, penguins_tidy)
+```
+
+The result of this function is `TRUE` so the objects are identical, except for the name.
+
+We are done with the Tidy stage of the project. For the remainder of the tutorial, we will use the `penguins` tibble rather than `penguins_tidy`. The point of creating the latter was simply to show you how it can be done.
+
+## Understand and Analyze 
+
+This stage of a data science can be the fun part, especially if the data was collected with specific hypotheses to test. Given that the average R student (or instructor for that matter) knows very little about penguins, we need to explore the data to determine interesting question to ask.
+
+### Tabulating Data
+
+When the data was displayed above, you likely saw that there were missing values indicated by an `NA`. Missing data is always important in data science. You can tabulate on as many variables as you want, but be aware that this only makes sense with **categorical variables** or **factors**. 
+
+Let's start with `species` and `sex`. This allows us to determine the missing data corresponding to penguins that were observed but not captured.  
+
+```{r q017, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  count(species, sex)
+```
+
+This table reveals that there are only a few of missing values. The distribution of missing values does not suggest that there are biases in data collection. This table also allows us to see the differences in distribution for the `species` and `island`. 
+
+We can determine the distribution of penguins with respect to `island`.  
+
+```{r q018, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  count(species, island, .drop = TRUE, sort = FALSE)
+```
+
+This shows that "Adelie" penguins are found on all three islands whereas "Chinstrap" and "Gentoo" are found only on "Dream" and "Biscoe" respectively.  
+
+You can create a more complete table by changing the argument `.drop = TRUE` to `.drop = FALSE` to include the combinations that have zero counts. You can also use `sort = TRUE` to create a table arranged in descending order of count, `n`.  
+
+Note, if you try `.drop = FALSE` for a table that includes `sex`, you will not get the missing combinations with `NA`. The reason is that `NA` is not treated as a possible value for `sex`. I think that this is a potential problem that the package creators should have addressed. You can fix this issue by converting `species` back to a **character variable**, replacing the `NA` values with something appropriate, then converting back to a factor.  
+
+```{r q019, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  mutate(sex = as.character(sex)) %>%
+  mutate(sex = replace_na(sex, "not captured")) %>%
+  mutate(sex = as.factor(sex)) %>%
+  count(species, sex, .drop = FALSE, sort = FALSE)
+```
+
+Counting the **categorical variables** is always good practice in a data science project, and it can help you with quality control. For example, you might find misspellings in the data like "nale" for "male".  
+
+### Summarizing Data
+
+**Categorical variables** are amenable to counting, but **numeric variables** are generally **continuous** and must be summarized in other ways.  
+
+We can use the `summarize` function to create a new **tibble** that will include new variables that are based on calculations of the existing variables. These calculations are mostly self explanatory, but the argument `na.rm = TRUE` drops all `NA` values from the calculations. If you do not do this, the result of the calculations will be `NA`. 
+
+```{r q020, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  summarize(mean_mass = mean(body_mass_g, na.rm = TRUE), 
+            stdev_mass = sd(body_mass_g, na.rm = TRUE),
+            min_mass = min(body_mass_g, na.rm = TRUE),
+            max_mass = max(body_mass_g, na.rm = TRUE))
+```
+
+We know have the mean, standard deviation, minimum value and maximum value for the penguins. However, this is probably not particularly useful if there are differences accounted for by `species` and `sex`. We can easily address this by grouping the data before we do the calculations. 
+
+Let's try grouping by `species` and `sex` using the function `group_by`.  
+
+```{r q021, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  group_by(species, sex) %>%
+  summarize(mean_mass = mean(body_mass_g, na.rm = TRUE), 
+            stdev_mass = sd(body_mass_g, na.rm = TRUE),
+            min_mass = min(body_mass_g, na.rm = TRUE),
+            max_mass = max(body_mass_g, na.rm = TRUE))
+```
+
+The result is a little surprising because there are summary statistics for penguins that were not sexed. Turns out that sexing requires a blood sample, and this was not always obtained even if the penguin was captured for the other measurements.  
+
+Regardless, by examining this table, you can see that males seem to be heavier on average than females, and Gentoo might be the largest species. We wil come back to this in the **Model** stage.  
+
+## Visualizing
+
+Data visualizations are one of the most powerful means to analyze your data and communicate the results. The package **ggplot2** is recognized as one of the best data visualization packages for data science, and it integrates well with the other **tidyverse** packages. An important difference with **ggplot2** is that you can use a pipe-like operator to build your visualizations, but **ggplot2** uses the addition operator, `+`, rather than the pipe operator, `%>%`.
+
+### Creating a Barplot  
+
+In the previous section, we created a summary table that had counts for the categorical variables for **penguins**. We can quickly build an equivalent data visualization called a barplot. Importantly, in **ggplot2** there are two common plot geometries that use bars. The geometry `geom_bar` is reserved for `count` data, while the geometry `geom_col` can be used with other types of data such as summary statistics.  
+
+```{r q022, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  ggplot() +
+  aes(x=species, fill=sex) +
+  geom_bar(position = position_dodge(preserve="single"), color="black") +
+  scale_fill_npg() +
+  theme_classic() +
+  ggtitle("Count of Penguins") +
+  xlab("Species") + 
+  ylab("Count")
+```
+
+The plot shows the number of observations grouped by the two variables that have been mapped to plot aesthetics.  
+This is a busy chunk. The first line specifies the dataset that is piped to the plot. The remaining steps do the following:
+
+1. `ggplot()` initializes the plot.  
+2. `aes(x=species, fill=sex)` maps the data in penguins to visualization aesthetics. The variable `species` will be on the x-axis and `sex` will be used to determine the fill color of the bars.  
+3. `geom_bar` species the geometry of the plot. The argument `position = position_dodge(preserve="single")` places the bars for `sex` next to each other and makes the widths of the bars consistent.
+4. `scale_fill_npg()` uses a color palette that emulates colors used by the Nature Publishing Group.  
+5. `theme_classic()` controls the general appearance of the plot including background colors and gridlines.  
+6. `ggtitle("Count of Penguins")` adds a title to the figure.  
+7. `xlab` and `ylab` are used to change to labels of the axes so that they are capitalized.  
+
+You can modify the chunk above to change how the appearance of the plot. Here are some suggestions:  
+
++ Map `sex` to the x-axis and species to `fill`.  
++ Try `preserve = "total"` which will alter the width of some bars.  
++ Try other color palettes such as `scale_fill_jama()`, `scale_fill_nejm()` or `scale_fill_simpson()`.  
++ Try other plot themes such as `theme_bw`, `theme_light`, `theme_dark` or the default theme by not specifying a theme.  
+
+### Faceting a Plot
+
+The above plot groups the penguins ignoring the island. We can create a faceted plot which will create separate panels for each island. 
+
+```{r q023, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  ggplot() +
+  aes(x=species, fill=sex) +
+  geom_bar(position = position_dodge(preserve="single"), color="black") +
+  scale_fill_npg() +
+  theme_bw() +
+  ggtitle("Count of Penguins") +
+  xlab("Species") + 
+  ylab("Count") +
+  facet_wrap(~island) + 
+  guides(x = guide_axis(angle = -90), fill=guide_legend(title="Sex")) 
+```
+
+The difference from the previous plot is that we have now mapped the variable `island` to the data as well. This additional **facet** means the data will be grouped by the value for `island`, tabulated then visualized as a multi-panel plot.  
+
++ `facet_wrap` groups the data by the specified value (using formula syntax) to create a multi-panel plot. 
++ `guides` is used to capitalize the title for the **fill legend**.  
+
+We can borrow the code from the **palmerpenguins** website to recreate on of their plots. It is OK to use code like this. In fact, the **palmerpenguins** website makes it very easy to add their code to your clipboard.
+
+```{r q024, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  ggplot() +
+  aes(x = sex, fill = species) +
+  geom_bar(alpha = 0.8) +
+  scale_fill_manual(values = c("darkorange","purple","cyan4"), 
+                    guide = FALSE) +
+  theme_minimal() +
+  facet_wrap(~species, ncol = 1) +
+  coord_flip()
+```
+
+### Boxplots  
+
+Boxplots are a great way to visualize the distribution of a continuous variable, especially with respect to one or more grouping variables.  
+
+The following plot will quickly visualize the seeming differences in body mass with respect to `species` and `sex`.
+
+Note that we are dropping the penguins that have not been sexed with `filter(!is.na(sex))`. 
+
+```{r q025, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  filter(!is.na(sex)) %>%
+  ggplot() +
+  aes(x=sex, y=body_mass_g, fill=sex) +
+  geom_boxplot() +
+  facet_wrap(~species) +
+  theme(axis.text.x = element_text(angle = -90, vjust=0.5)) +
+  scale_fill_npg()
+```
+
+Briefly, each box contains 50% of the values for the given group. The heavy line in the box indicates the median value. The box whiskers extent down to the minimum value and up to the maximum value. In some instances, putative outliers will be shown as points, e.g. the Chinstrap penguins. 
+
+This plot makes it pretty clear that males tend to be heavier than females within all three species. In addition, Gentoo penguins are clearly the heaviest.  
+
+### Column Plots
+
+If you prefer something simpler, you can make a simple Excel-style column plot. We can do this with the summary table that we created previously.
+
+```{r q026, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  filter(!is.na(sex)) %>%
+  group_by(species, sex) %>%
+  summarize(mean_mass = mean(body_mass_g, na.rm = TRUE), 
+            stdev_mass = sd(body_mass_g, na.rm = TRUE),
+            min_mass = min(body_mass_g, na.rm = TRUE),
+            max_mass = max(body_mass_g, na.rm = TRUE)) %>%
+  ggplot() +
+  aes(x=sex, y=mean_mass, fill=species,ymin = mean_mass - stdev_mass, ymax = mean_mass + stdev_mass) +
+  geom_col(position = "dodge", color="black") +
+  geom_errorbar(position = "dodge") +
+  scale_fill_manual(values = c("darkorange","purple","cyan4"), guide = FALSE) +
+  theme_bw() +
+  ggtitle("Penguin Mass by Species") +
+  xlab("Mean Mass (gm)")
+```
+
+### Scatterplots
+
+X-Y Scatterplots are a great way to explore relationships between continuous variables. They can even be enriched with **categorical variables**. 
+
+For example, we can explore the relationship between bill length and bill depth.  
+
+```{r q027, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  filter(!is.na(sex)) %>%
+  ggplot() +
+  aes(x=bill_length_mm, y=bill_depth_mm) +
+  geom_point() +
+  ggtitle("Correlation Between Penguin Bill Measurments") +
+  xlab("Bill Length (mm)") +
+  ylab("Bill Depth (mm)") +
+  theme_bw()
+```
+
+It seems like there is little correlation, but what happens if we add `species` and `sex` as to the aesthetic mappings?
+
+```{r q028, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  filter(!is.na(sex)) %>%
+  ggplot() +
+  aes(x=bill_length_mm, y=bill_depth_mm, color=species, shape=sex) +
+  geom_point() +
+  ggtitle("Correlation Between Penguin Bill Measurments") +
+  xlab("Bill Length (mm)") +
+  ylab("Bill Depth (mm)") +
+  scale_color_manual(values = c("darkorange","purple","cyan4")) +
+  theme_bw()
+```
+
+Now, there appears to be a positive correlation between bill length and bill depth and both `species` and to some extent `sex` are contributing factors.  
+
+## Model
+
+Data modelling is a complex field that varies from relatively simple statistical models to applications like artificial intelligence. In this tutorial, three simple applications of data modeling will be shown.
+
+### Performing a T-Test
+
+We already hypothesize based on our summary tables and visualizations that penguin body mass is dependent on both `sex` and `species`. We can test this model with a T-Test. The package **infer** provides functions that allow you to easily integrate statistics into **tidyverse** code.  
+
+The chunk below uses `filter` so that the test focuses on only one species. The **arguments** to `t_test` specify the formula or model to be tested, `body_mass_g ~ sex` means body mass is dependent on sex, `alternative = "two.sided"` means that we expect the weights to be different not necessarily either "greater" or "less" and `order=c("male", "female")` means that in the estimate of differences, the body mass for females will be subtracted from the males.  
+
+```{r q029, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  filter(species == "Adelie") %>%
+  t_test(formula = body_mass_g ~ sex, alternative = "two-sided", order=c("male", "female"))
+```
+
+The p-value shows that there is a significant difference in mass with mean difference of 675 g.  
+
+Edit the chunk above to test the differences for the other species.  
+
+### Displaying a Linear Model
+
+It is beyond the scope of this tutorial to get too far into statistics. For our linear model, we will simply work with our scatterplot by adding a smoothed line for the linear model.  
+
+First, without accounting for species.  
+
+```{r q030, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  filter(!is.na(sex)) %>%
+  ggplot() +
+  aes(x=bill_length_mm, y=bill_depth_mm) +
+  geom_point() +
+  ggtitle("Correlation Between Penguin Bill Measurments") +
+  xlab("Bill Length (mm)") +
+  ylab("Bill Depth (mm)") +
+  theme_bw() +
+  geom_smooth(method = "lm", se=TRUE, color="red2")
+```
+
+You should see there is a negative correlation because the line slopes down from right to left. The gray area shows the 95% confidence interval which suggests that the trend is significant.
+
+However, what happens if we include `species`?
+
+```{r q031, exercise=TRUE, exercise.startover=TRUE}
+penguins %>%
+  filter(!is.na(sex)) %>%
+  ggplot() +
+  aes(x=bill_length_mm, y=bill_depth_mm, color=species) +
+  geom_point() +
+  ggtitle("Correlation Between Penguin Bill Measurments") +
+  xlab("Bill Length (mm)") +
+  ylab("Bill Depth (mm)") +
+  theme_bw() +
+  geom_smooth(method = "lm", se=TRUE) +
+  scale_color_manual(values = c("darkorange","purple","cyan4"))
+```
+
+This is a huge difference because now the correlation is strongly positive, and the trend is positive for each species. This is an illustration of Simpson's Paradox. A common phenomena in which trends can appear, change or disappear when you look at sub-populations of a dataset.
+
+### Hierarchical Clustering
+
+Our final model takes several leaps. First, we will using hierarchical clustering to attempt to classify our penguins into the correct species based on the bill measurements.  The result will be displayed as a heatmap that includes the underlying data, the clustering result and the actual species for the penguins.  
+
+The code chunk below utilizes a package named **pheatmap** to do both the clustering and the visualization. It is not  in the **tidyverse** and the code is rather complicated.  
+
+```{r q032, exercise=TRUE, exercise.startover=TRUE}
+penguins_mat <- penguins %>%
+  filter(!is.na(bill_length_mm)) %>%
+  select(bill_length_mm, bill_depth_mm) %>%
+  scale(center=TRUE, scale=TRUE) %>%
+  as.matrix()
+
+penguins_species <- penguins %>%
+  filter(!is.na(bill_length_mm)) %>%
+  pull(species)
+
+rownames(penguins_mat) <- str_c(penguins_species, 1:length(penguins_species), sep="_")
+
+row_annot <- data.frame(species = penguins_species)
+rownames(row_annot) <- rownames(penguins_mat)
+
+penguin_colors <- list(species = c(Adelie = "darkorange", Chinstrap = "purple", Gentoo = "cyan4"))
+
+pheatmap(penguins_mat, 
+         cluster_cols=FALSE, 
+         show_rownames=FALSE, 
+         clustering_method="average",
+         clustering_distance_rows = "manhattan",
+         cutree_rows=3, 
+         annotation_row=row_annot,
+         annotation_colors = penguin_colors,
+         main="Hierarchical Clustering of Penguins",
+         labels_col = c("Bill Length", "Bill Depth"))
+```
+
+The result shows that this model did an OK job of classifying the penguins, but there are more than a few bad classifications.  
+
+## Communicate  
+
+The final stage of a data science project is to communicate the results. Data visualization is one method that we have used here because visualization is so important to many steps of a data science project. 
+
+With regards to reporting, that cannot be easily illustrated in this tutorial. But, in a sense, the tutorial itself is a Communication tool. It is used here to teach, but similar document formats supported by RStudio can be used to communicate results. 
+
+Here is a list of file formats supported by RStudio that can be used to report results:
+
+1. Quarto Documents and Presentations.  
+2. R Notebooks and Markdown files. 
+3. Shiny web applications (or Shiny-enabled notebooks).  
+
+I hope that this tutorial provides enough information to know whether you want to pursue R further.
+
